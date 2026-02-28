@@ -4,25 +4,81 @@ import {
   ROLE_COLORS, STATUS_COLORS, CATEGORY_COLORS, type Receipt
 } from '@/lib/data';
 import {
-  Users, Receipt as ReceiptIcon, TrendingUp, Clock,
   ArrowUpRight, ArrowDownRight, Building2
 } from 'lucide-react';
 
+// Premium custom SVG icons for KPI cards
+function IconActiveMembers({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="9" cy="7" r="3.5" stroke="currentColor" strokeWidth="1.8" />
+      <path d="M2 20c0-3.314 3.134-6 7-6s7 2.686 7 6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+      <circle cx="18" cy="8" r="2.5" stroke="currentColor" strokeWidth="1.6" />
+      <path d="M22 19c0-2.485-1.79-4.5-4-4.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+      <circle cx="17.5" cy="17.5" r="3" fill="currentColor" fillOpacity="0.15" stroke="currentColor" strokeWidth="1.4" />
+      <path d="M16.5 17.5l.8.8 1.6-1.6" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function IconTotalReceipts({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <rect x="4" y="2" width="16" height="20" rx="2" stroke="currentColor" strokeWidth="1.8" />
+      <path d="M4 18l2-2 2 2 2-2 2 2 2-2 2 2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M8 7h8M8 11h5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+      <circle cx="18" cy="18" r="4" fill="currentColor" fillOpacity="0.12" stroke="currentColor" strokeWidth="1.4" />
+      <path d="M16.5 18h3M18 16.5v3" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function IconMonthlySpend({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <rect x="2" y="5" width="20" height="14" rx="2.5" stroke="currentColor" strokeWidth="1.8" />
+      <path d="M2 9h20" stroke="currentColor" strokeWidth="1.8" />
+      <circle cx="12" cy="14" r="2.5" stroke="currentColor" strokeWidth="1.6" />
+      <path d="M12 12.5V11M12 17v-1.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+      <path d="M10.5 14h3" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+      <path d="M6 13h1M17 13h1" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+      <path d="M18 16l1.5 1.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function IconPendingApproval({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+      <rect x="9" y="3" width="6" height="4" rx="1.5" stroke="currentColor" strokeWidth="1.8" />
+      <circle cx="16.5" cy="16.5" r="3.5" fill="currentColor" fillOpacity="0.12" stroke="currentColor" strokeWidth="1.5" />
+      <path d="M16.5 15v1.8l1 1" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M8 11h4M8 14h3" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 function KpiCard({
-  label, value, sub, icon: Icon, iconBg, valueColor, trend
+  label, value, sub, icon: Icon, iconBg, iconColor, accentBar, trend
 }: {
   label: string; value: string; sub?: string;
-  icon: React.ElementType; iconBg: string; valueColor: string;
+  icon: React.ElementType; iconBg: string; iconColor: string; accentBar: string;
   trend?: { value: string; positive: boolean };
 }) {
   return (
-    <div className="rs-card p-5">
-      <div className="flex items-start justify-between mb-3">
-        <div className={`w-10 h-10 rounded-xl ${iconBg} flex items-center justify-center`}>
-          <Icon className={`w-5 h-5 ${valueColor}`} />
+    <div className="rs-card p-5 relative overflow-hidden group hover:shadow-md transition-shadow duration-200">
+      {/* Accent bar on left edge */}
+      <div className={`absolute left-0 top-0 bottom-0 w-1 rounded-l-xl ${accentBar}`} />
+      <div className="flex items-start justify-between mb-4">
+        {/* Icon with layered background */}
+        <div className="relative">
+          <div className={`w-12 h-12 rounded-2xl ${iconBg} flex items-center justify-center shadow-sm`}>
+            <Icon className={`w-6 h-6 ${iconColor}`} />
+          </div>
         </div>
         {trend && (
-          <span className={`flex items-center gap-0.5 text-xs font-semibold px-2 py-1 rounded-full
+          <span className={`flex items-center gap-0.5 text-xs font-bold px-2.5 py-1 rounded-full
             ${trend.positive ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-600'}`}>
             {trend.positive
               ? <ArrowUpRight className="w-3 h-3" />
@@ -31,11 +87,11 @@ function KpiCard({
           </span>
         )}
       </div>
-      <p className={`text-2xl font-bold rs-amount ${valueColor}`} style={{ fontFamily: 'var(--font-display)' }}>
+      <p className={`text-2xl font-bold rs-amount ${iconColor}`} style={{ fontFamily: 'var(--font-display)' }}>
         {value}
       </p>
-      <p className="text-sm text-muted-foreground mt-0.5">{label}</p>
-      {sub && <p className="text-xs text-muted-foreground/70 mt-0.5">{sub}</p>}
+      <p className="text-sm font-medium text-foreground/80 mt-0.5">{label}</p>
+      {sub && <p className="text-xs text-muted-foreground mt-0.5">{sub}</p>}
     </div>
   );
 }
@@ -130,27 +186,31 @@ export default function Home() {
       {/* KPI grid */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
         <KpiCard
-          label="Total Members" value={org.memberCount.toString()}
-          sub="+2 this month"
-          icon={Users} iconBg="bg-purple-100" valueColor="text-purple-700"
+          label="Active Members" value={org.memberCount.toString()}
+          sub="+2 joined this month"
+          icon={IconActiveMembers}
+          iconBg="bg-violet-100" iconColor="text-violet-700" accentBar="bg-violet-500"
           trend={{ value: '+2', positive: true }}
         />
         <KpiCard
           label="Total Receipts" value={org.totalReceipts.toString()}
           sub="+23 this week"
-          icon={ReceiptIcon} iconBg="bg-orange-100" valueColor="text-orange-600"
+          icon={IconTotalReceipts}
+          iconBg="bg-orange-100" iconColor="text-orange-600" accentBar="bg-orange-500"
           trend={{ value: '+23', positive: true }}
         />
         <KpiCard
-          label="Monthly Spend" value={formatAmount(org.monthlySpend)}
+          label="This Month" value={formatAmount(org.monthlySpend)}
           sub={`vs last: ${formatAmount(org.lastMonthSpend)}`}
-          icon={TrendingUp} iconBg="bg-emerald-100" valueColor="text-emerald-600"
+          icon={IconMonthlySpend}
+          iconBg="bg-emerald-100" iconColor="text-emerald-700" accentBar="bg-emerald-500"
           trend={{ value: spendChange.pct, positive: spendChange.positive }}
         />
         <KpiCard
           label="Pending Approval" value={org.pendingReceipts.toString()}
-          sub="Needs review"
-          icon={Clock} iconBg="bg-amber-100" valueColor="text-amber-600"
+          sub="Awaiting review"
+          icon={IconPendingApproval}
+          iconBg="bg-amber-100" iconColor="text-amber-700" accentBar="bg-amber-500"
         />
       </div>
 

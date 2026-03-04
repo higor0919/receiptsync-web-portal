@@ -5,11 +5,14 @@ import { Route, Switch } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
 
+// Landing selector
+import Landing from "./pages/Landing";
+
 // Admin dashboard pages
-import Home         from "./pages/Home";
-import Members      from "./pages/Members";
-import Receipts     from "./pages/Receipts";
-import Analytics    from "./pages/Analytics";
+import Home          from "./pages/Home";
+import Members       from "./pages/Members";
+import Receipts      from "./pages/Receipts";
+import Analytics     from "./pages/Analytics";
 import AdminSettings from "./pages/AdminSettings";
 
 // User portal pages
@@ -22,12 +25,15 @@ import PortalSettings from "./pages/PortalSettings";
 function Router() {
   return (
     <Switch>
+      {/* ── Landing selector ── */}
+      <Route path="/" component={Landing} />
+
       {/* ── Admin dashboard routes ── */}
-      <Route path="/"          component={Home} />
-      <Route path="/members"   component={Members} />
-      <Route path="/receipts"  component={Receipts} />
-      <Route path="/analytics" component={Analytics} />
-      <Route path="/settings"  component={AdminSettings} />
+      <Route path="/admin"            component={Home} />
+      <Route path="/admin/members"    component={Members} />
+      <Route path="/admin/receipts"   component={Receipts} />
+      <Route path="/admin/analytics"  component={Analytics} />
+      <Route path="/admin/settings"   component={AdminSettings} />
 
       {/* ── User portal routes ── */}
       <Route path="/portal"           component={PortalHome} />

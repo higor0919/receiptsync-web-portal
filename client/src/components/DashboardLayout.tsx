@@ -7,11 +7,11 @@ import {
 import { members } from '@/lib/data';
 
 const NAV_ITEMS = [
-  { icon: LayoutDashboard, label: 'Dashboard',  path: '/'          },
-  { icon: Users,           label: 'Members',    path: '/members'   },
-  { icon: Receipt,         label: 'Receipts',   path: '/receipts'  },
-  { icon: BarChart3,       label: 'Analytics',  path: '/analytics' },
-  { icon: Settings,        label: 'Settings',   path: '/settings'  },
+  { icon: LayoutDashboard, label: 'Dashboard',  path: '/admin'           },
+  { icon: Users,           label: 'Members',    path: '/admin/members'   },
+  { icon: Receipt,         label: 'Receipts',   path: '/admin/receipts'  },
+  { icon: BarChart3,       label: 'Analytics',  path: '/admin/analytics' },
+  { icon: Settings,        label: 'Settings',   path: '/admin/settings'  },
 ];
 
 const owner = members[0];
@@ -61,7 +61,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         {/* Navigation */}
         <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
           {NAV_ITEMS.map(({ icon: Icon, label, path }) => {
-            const isActive = location === path;
+            const isActive = location === path || (path !== '/admin' && location.startsWith(path));
             return (
               <Link key={path} href={path}>
                 <div

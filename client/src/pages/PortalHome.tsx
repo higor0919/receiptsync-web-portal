@@ -185,9 +185,7 @@ export default function PortalHome() {
         <div className="rs-card p-5">
           <div className="flex items-center justify-between mb-4">
             <h3 className="font-semibold text-foreground" style={{ fontFamily: 'var(--font-display)' }}>Budget</h3>
-            <Link href="/portal/budget">
-              <a className="text-xs text-primary font-medium hover:underline">View all</a>
-            </Link>
+            <Link href="/portal/budget" className="text-xs text-primary font-medium hover:underline">View all</Link>
           </div>
           <div className="space-y-3">
             {budgetCategories.slice(0, 4).map(b => {
@@ -216,10 +214,8 @@ export default function PortalHome() {
       <div className="rs-card overflow-hidden mt-6">
         <div className="flex items-center justify-between px-5 py-4 border-b border-border/40">
           <h3 className="font-semibold text-foreground" style={{ fontFamily: 'var(--font-display)' }}>Recent Receipts</h3>
-          <Link href="/portal/receipts">
-            <a className="text-xs text-primary font-medium hover:underline flex items-center gap-1">
-              View all <ChevronRight className="w-3 h-3" />
-            </a>
+          <Link href="/portal/receipts" className="text-xs text-primary font-medium hover:underline flex items-center gap-1">
+            View all <ChevronRight className="w-3 h-3" />
           </Link>
         </div>
         <div className="divide-y divide-border/30">

@@ -69,19 +69,19 @@ export default function UserPortalLayout({ children }: { children: React.ReactNo
           {NAV.map(({ href, label, icon: Icon }) => {
             const active = location === href || (href !== '/portal' && location.startsWith(href));
             return (
-              <Link key={href} href={href}>
-                <a
-                  className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-150 cursor-pointer
-                    ${active
-                      ? 'bg-white/15 text-white shadow-sm'
-                      : 'text-white/60 hover:bg-white/8 hover:text-white/90'
-                    }`}
-                  onClick={() => setMobileOpen(false)}
-                >
-                  <Icon className={`w-4.5 h-4.5 flex-shrink-0 ${active ? 'text-white' : 'text-white/50'}`} />
-                  {label}
-                  {active && <div className="ml-auto w-1.5 h-1.5 rounded-full bg-white/70" />}
-                </a>
+              <Link
+                key={href}
+                href={href}
+                className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-150 cursor-pointer
+                  ${active
+                    ? 'bg-white/15 text-white shadow-sm'
+                    : 'text-white/60 hover:bg-white/8 hover:text-white/90'
+                  }`}
+                onClick={() => setMobileOpen(false)}
+              >
+                <Icon className={`w-4.5 h-4.5 flex-shrink-0 ${active ? 'text-white' : 'text-white/50'}`} />
+                {label}
+                {active && <div className="ml-auto w-1.5 h-1.5 rounded-full bg-white/70" />}
               </Link>
             );
           })}

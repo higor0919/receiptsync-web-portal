@@ -31,9 +31,10 @@ export default function Landing() {
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 w-full max-w-2xl">
 
         {/* User Personal Portal */}
-        <Link href="/portal">
-          <a className="group block rounded-2xl p-6 cursor-pointer transition-all duration-200 hover:scale-[1.02] hover:shadow-2xl"
-             style={{ background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.12)' }}>
+        <Link href="/portal"
+          className="group block rounded-2xl p-6 cursor-pointer transition-all duration-200 hover:scale-[1.02] hover:shadow-2xl"
+          style={{ background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.12)' }}
+        >
             <div className="flex items-start justify-between mb-5">
               <div className="w-12 h-12 rounded-xl flex items-center justify-center"
                    style={{ background: 'linear-gradient(135deg, #22C55E, #16A34A)' }}>
@@ -59,13 +60,13 @@ export default function Landing() {
                  style={{ background: 'linear-gradient(135deg, #22C55E, #16A34A)' }}>
               Open Personal Portal →
             </div>
-          </a>
         </Link>
 
         {/* Admin / Corporate Dashboard */}
-        <Link href="/admin">
-          <a className="group block rounded-2xl p-6 cursor-pointer transition-all duration-200 hover:scale-[1.02] hover:shadow-2xl"
-             style={{ background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.12)' }}>
+        <Link href="/admin"
+          className="group block rounded-2xl p-6 cursor-pointer transition-all duration-200 hover:scale-[1.02] hover:shadow-2xl"
+          style={{ background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.12)' }}
+        >
             <div className="flex items-start justify-between mb-5">
               <div className="w-12 h-12 rounded-xl flex items-center justify-center"
                    style={{ background: 'linear-gradient(135deg, #7B5EA7, #4A3570)' }}>
@@ -91,7 +92,6 @@ export default function Landing() {
                  style={{ background: 'linear-gradient(135deg, #7B5EA7, #4A3570)' }}>
               Open Admin Dashboard →
             </div>
-          </a>
         </Link>
       </div>
 

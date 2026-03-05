@@ -12,12 +12,11 @@ export default function Landing() {
     >
       {/* Logo */}
       <div className="flex items-center gap-3 mb-3">
-        <div
-          className="w-12 h-12 rounded-2xl flex items-center justify-center shadow-lg"
-          style={{ background: 'linear-gradient(135deg, #7B5EA7, #9B7EC8)' }}
-        >
-          <Receipt className="w-6 h-6 text-white" />
-        </div>
+        <img
+          src="https://d2xsxph8kpxj0f.cloudfront.net/310419663028688699/KGEdy3M753r4hhsXdJ8WpR/receiptsync-icon_b39ba3a4.png"
+          alt="ReceiptSync"
+          className="w-14 h-14 rounded-2xl object-contain shadow-lg"
+        />
         <span
           className="text-white text-2xl font-bold"
           style={{ fontFamily: 'var(--font-display)' }}

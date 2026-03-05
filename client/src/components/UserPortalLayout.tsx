@@ -32,10 +32,11 @@ export default function UserPortalLayout({ children }: { children: React.ReactNo
       >
         {/* Logo */}
         <div className="flex items-center gap-3 px-6 py-5 border-b border-white/10">
-          <div className="w-9 h-9 rounded-xl flex items-center justify-center"
-               style={{ background: 'linear-gradient(135deg, #7B5EA7, #9B7EC8)' }}>
-            <Receipt className="w-5 h-5 text-white" />
-          </div>
+          <img
+            src="https://d2xsxph8kpxj0f.cloudfront.net/310419663028688699/KGEdy3M753r4hhsXdJ8WpR/receiptsync-icon_b39ba3a4.png"
+            alt="ReceiptSync"
+            className="w-10 h-10 rounded-xl object-contain flex-shrink-0"
+          />
           <div>
             <p className="text-white font-bold text-base" style={{ fontFamily: 'var(--font-display)' }}>
               ReceiptSync
@@ -123,7 +124,11 @@ export default function UserPortalLayout({ children }: { children: React.ReactNo
             <Menu className="w-5 h-5" />
           </button>
           <div className="flex items-center gap-2">
-            <Receipt className="w-5 h-5 text-primary" />
+            <img
+              src="https://d2xsxph8kpxj0f.cloudfront.net/310419663028688699/KGEdy3M753r4hhsXdJ8WpR/receiptsync-icon_b39ba3a4.png"
+              alt="ReceiptSync"
+              className="w-7 h-7 rounded-lg object-contain"
+            />
             <span className="font-bold text-sm" style={{ fontFamily: 'var(--font-display)' }}>ReceiptSync</span>
           </div>
         </header>

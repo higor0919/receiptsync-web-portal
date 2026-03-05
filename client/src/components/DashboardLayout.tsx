@@ -41,9 +41,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       >
         {/* Logo */}
         <div className="flex items-center gap-3 px-6 py-5 border-b border-white/10">
-          <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center flex-shrink-0">
-            <Receipt className="w-4 h-4 text-white" />
-          </div>
+          <img
+            src="https://d2xsxph8kpxj0f.cloudfront.net/310419663028688699/KGEdy3M753r4hhsXdJ8WpR/receiptsync-icon_b39ba3a4.png"
+            alt="ReceiptSync"
+            className="w-10 h-10 rounded-xl object-contain flex-shrink-0"
+          />
           <span
             className="text-white font-bold text-lg tracking-tight"
             style={{ fontFamily: 'var(--font-display)' }}

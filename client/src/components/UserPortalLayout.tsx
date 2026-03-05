@@ -19,7 +19,7 @@ export default function UserPortalLayout({ children }: { children: React.ReactNo
   const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
-    <div className="flex min-h-screen" style={{ background: 'var(--rs-bg, #F8F7FF)' }}>
+    <div className="flex" style={{ background: 'var(--rs-bg, #F8F7FF)', minHeight: '100dvh' }}>
       {/* ── Sidebar ── */}
       <aside
         className={`
@@ -113,7 +113,7 @@ export default function UserPortalLayout({ children }: { children: React.ReactNo
       )}
 
       {/* ── Main content ── */}
-      <div className="flex-1 flex flex-col min-w-0" style={{ background: 'var(--rs-bg, #F8F7FF)' }}>
+      <div className="flex-1 flex flex-col min-w-0" style={{ background: 'var(--rs-bg, #F8F7FF)', minHeight: '100dvh' }}>
         {/* Mobile topbar */}
         <header className="lg:hidden flex items-center gap-3 px-4 py-3 border-b border-border bg-card sticky top-0 z-20">
           <button
@@ -129,7 +129,7 @@ export default function UserPortalLayout({ children }: { children: React.ReactNo
         </header>
 
         {/* Page content */}
-        <main className="flex-1 p-6 overflow-y-auto" style={{ background: 'var(--rs-bg, #F8F7FF)' }}>
+        <main className="flex-1 p-6" style={{ background: 'var(--rs-bg, #F8F7FF)' }}>
           {children}
         </main>
       </div>

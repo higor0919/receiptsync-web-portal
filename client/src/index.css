@@ -35,6 +35,9 @@
   --ring:            oklch(0.52 0.14 295);
   --radius:          0.75rem;
 
+  /* Page background */
+  --rs-bg: oklch(0.98 0.005 280);
+
   /* Font families */
   --font-display: 'Space Grotesk', sans-serif;
   --font-body:    'DM Sans', sans-serif;
@@ -74,6 +77,12 @@ body {
   background-color: hsl(var(--background));
   color: hsl(var(--foreground));
   -webkit-font-smoothing: antialiased;
+}
+
+/* Ensure full page background — prevents black gap below content */
+html, body, #root {
+  min-height: 100vh;
+  background: var(--rs-bg, oklch(0.98 0.005 280));
 }
 
 /* Utility classes */

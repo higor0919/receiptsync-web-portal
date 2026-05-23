@@ -40,7 +40,8 @@ interface ReceiptConfirmDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   scanData: ScanResult | null;
-  onSaved: () => void;
+  /** Called after a successful save with the new MerchantMaster id. */
+  onSaved: (merchantId: number) => void;
 }
 
 const CATEGORIES = [
@@ -121,7 +122,7 @@ export default function ReceiptConfirmDialog({
     }
 
     try {
-      await createMutation.mutateAsync({
+      const result = await createMutation.mutateAsync({
         merchantName: merchantName.trim().slice(0, 200),
         category: (category || "Other").slice(0, 200),
         purchaseDate,
@@ -141,9 +142,14 @@ export default function ReceiptConfirmDialog({
       });
 
       toast.success(t("upload.confirm.success", "Receipt saved successfully."));
+      // Invalidate FIRST so the parent's receipts.list query has the new row
+      // in its cache by the time onSaved fires.  onSaved typically sets the
+      // selectedId to result.merchantId, which derives `selected` from the
+      // list — without the invalidate-first ordering the detail panel would
+      // briefly render null.
       await utils.receipts.list.invalidate();
       await utils.receipts.stats.invalidate();
-      onSaved();
+      onSaved(result.merchantId);
       onOpenChange(false);
     } catch (err: unknown) {
       const message =

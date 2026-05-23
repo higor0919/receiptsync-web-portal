@@ -37,7 +37,16 @@ function fileToBase64(file: File): Promise<string> {
   });
 }
 
-export default function ReceiptUploadDropzone() {
+interface ReceiptUploadDropzoneProps {
+  /** Fired after the confirmation dialog saves a receipt, with the new
+   *  MerchantMaster id.  Parent typically sets selectedId to open the
+   *  detail panel automatically. */
+  onReceiptSaved?: (merchantId: number) => void;
+}
+
+export default function ReceiptUploadDropzone({
+  onReceiptSaved,
+}: ReceiptUploadDropzoneProps = {}) {
   const { t } = useTranslation();
   const utils = trpc.useUtils();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -250,7 +259,10 @@ export default function ReceiptUploadDropzone() {
         open={confirmOpen}
         onOpenChange={setConfirmOpen}
         scanData={scanResult}
-        onSaved={() => setScanResult(null)}
+        onSaved={(merchantId) => {
+          setScanResult(null);
+          onReceiptSaved?.(merchantId);
+        }}
       />
     </>
   );

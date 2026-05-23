@@ -93,9 +93,10 @@ export default function PortalReceipts() {
   const [category, setCategory] = useState('All');
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [exportOpen, setExportOpen] = useState(false);
+  const [sortBy, setSortBy] = useState<'purchaseDate' | 'createdOn'>('purchaseDate');
 
   const userQuery = trpc.auth.me.useQuery();
-  const receiptsQuery = trpc.receipts.list.useQuery();
+  const receiptsQuery = trpc.receipts.list.useQuery({ orderBy: sortBy });
   const flagsQuery = trpc.flags.get.useQuery();
 
   // Preload first image of visible receipts (limit to 15 to avoid excess bandwidth)
@@ -171,7 +172,9 @@ export default function PortalReceipts() {
       {/* Drag-and-drop upload — gated by server-side feature flag */}
       {flagsQuery.data?.uploadEnabled ? (
         <div className="mb-5">
-          <ReceiptUploadDropzone />
+          <ReceiptUploadDropzone
+            onReceiptSaved={(merchantId) => setSelectedId(merchantId)}
+          />
         </div>
       ) : null}
 
@@ -195,6 +198,33 @@ export default function PortalReceipts() {
           >
             {ALL_CATEGORIES.map(c => <option key={c} value={c}>{translateCategory(c)}</option>)}
           </select>
+        </div>
+        {/* Sort toggle: purchase date (default) vs. recently added (scan time) */}
+        <div className="flex items-center gap-1 bg-muted rounded-xl p-1">
+          <button
+            type="button"
+            onClick={() => setSortBy('purchaseDate')}
+            className={[
+              'text-xs font-medium px-3 py-1.5 rounded-lg transition-colors',
+              sortBy === 'purchaseDate'
+                ? 'bg-white text-foreground shadow-sm'
+                : 'text-muted-foreground hover:text-foreground',
+            ].join(' ')}
+          >
+            {t('portalReceipts.sort.purchaseDate', 'Purchase date')}
+          </button>
+          <button
+            type="button"
+            onClick={() => setSortBy('createdOn')}
+            className={[
+              'text-xs font-medium px-3 py-1.5 rounded-lg transition-colors',
+              sortBy === 'createdOn'
+                ? 'bg-white text-foreground shadow-sm'
+                : 'text-muted-foreground hover:text-foreground',
+            ].join(' ')}
+          >
+            {t('portalReceipts.sort.recentlyAdded', 'Recently added')}
+          </button>
         </div>
       </div>
 

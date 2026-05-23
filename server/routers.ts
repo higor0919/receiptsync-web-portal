@@ -140,6 +140,10 @@ const receiptsRouter = router({
         search: z.string().optional(),
         limit: z.number().min(1).max(200).default(50),
         offset: z.number().min(0).default(0),
+        // "purchaseDate" (default) sorts by when the receipt was issued —
+        // correct accounting order. "createdOn" sorts by when the row was
+        // saved in our DB — useful for "where did my just-uploaded receipt go?"
+        orderBy: z.enum(["purchaseDate", "createdOn"]).default("purchaseDate"),
       }).optional()
     )
     .query(async ({ ctx, input }) => {
@@ -159,11 +163,16 @@ const receiptsRouter = router({
         );
       }
 
+      const orderClause =
+        filters.orderBy === "createdOn"
+          ? [desc(merchantMaster.createdOn), desc(merchantMaster.purchaseDate)]
+          : [desc(merchantMaster.purchaseDate), desc(merchantMaster.createdOn)];
+
       const rows = await db
         .select()
         .from(merchantMaster)
         .where(and(...conditions))
-        .orderBy(desc(merchantMaster.purchaseDate), desc(merchantMaster.createdOn))
+        .orderBy(...orderClause)
         .limit(filters.limit)
         .offset(filters.offset);
 

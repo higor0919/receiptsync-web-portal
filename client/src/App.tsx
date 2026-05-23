@@ -22,6 +22,9 @@ import PortalInsights from "./pages/PortalInsights";
 import PortalBudget   from "./pages/PortalBudget";
 import PortalSettings from "./pages/PortalSettings";
 
+// Invite acceptance
+import AcceptInvite from "./pages/AcceptInvite";
+
 function Router() {
   return (
     <Switch>
@@ -41,6 +44,9 @@ function Router() {
       <Route path="/portal/insights"  component={PortalInsights} />
       <Route path="/portal/budget"    component={PortalBudget} />
       <Route path="/portal/settings"  component={PortalSettings} />
+
+      {/* ── Invite acceptance ── */}
+      <Route path="/invite/:token" component={AcceptInvite} />
 
       <Route path="/404" component={NotFound} />
       <Route component={NotFound} />

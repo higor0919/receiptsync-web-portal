@@ -1,11 +1,40 @@
 import DashboardLayout from '@/components/DashboardLayout';
+import { trpc } from '@/lib/trpc';
+import { useTranslation } from 'react-i18next';
+import { translateCategory } from '@/lib/categoryTranslation';
 import {
-  org, members, receipts, formatAmount, getSpendChange,
-  ROLE_COLORS, STATUS_COLORS, CATEGORY_COLORS, type Receipt
-} from '@/lib/data';
-import {
-  ArrowUpRight, ArrowDownRight, Building2
+  ArrowUpRight, ArrowDownRight, Building2, Loader2
 } from 'lucide-react';
+import { formatAmount } from '@/lib/currencies';
+
+function getSpendChange(current: number, previous: number) {
+  if (previous === 0) return { pct: '0%', positive: true };
+  const change = ((current - previous) / previous) * 100;
+  return { pct: `${change > 0 ? '+' : ''}${change.toFixed(0)}%`, positive: change >= 0 };
+}
+
+const ROLE_COLORS: Record<string, { bg: string; text: string }> = {
+  owner: { bg: 'bg-purple-100', text: 'text-purple-700' },
+  admin: { bg: 'bg-blue-100', text: 'text-blue-700' },
+  manager: { bg: 'bg-emerald-100', text: 'text-emerald-700' },
+  member: { bg: 'bg-gray-100', text: 'text-gray-600' },
+};
+
+const STATUS_COLORS: Record<string, { bg: string; text: string }> = {
+  approved: { bg: 'bg-emerald-100', text: 'text-emerald-700' },
+  pending: { bg: 'bg-amber-100', text: 'text-amber-700' },
+  rejected: { bg: 'bg-red-100', text: 'text-red-600' },
+  active: { bg: 'bg-emerald-100', text: 'text-emerald-700' },
+  inactive: { bg: 'bg-gray-100', text: 'text-gray-500' },
+};
+
+const CATEGORY_COLORS: Record<string, { bg: string; text: string }> = {
+  Dining: { bg: 'bg-orange-100', text: 'text-orange-700' },
+  Transport: { bg: 'bg-blue-100', text: 'text-blue-700' },
+  Convenience: { bg: 'bg-purple-100', text: 'text-purple-700' },
+  Health: { bg: 'bg-emerald-100', text: 'text-emerald-700' },
+  Other: { bg: 'bg-gray-100', text: 'text-gray-600' },
+};
 
 // Premium custom SVG icons for KPI cards
 function IconActiveMembers({ className }: { className?: string }) {
@@ -97,7 +126,7 @@ function KpiCard({
 }
 
 function StatusBadge({ status }: { status: string }) {
-  const colors = STATUS_COLORS[status as keyof typeof STATUS_COLORS] ?? { bg: 'bg-gray-100', text: 'text-gray-600' };
+  const colors = STATUS_COLORS[status] ?? { bg: 'bg-gray-100', text: 'text-gray-600' };
   return (
     <span className={`rs-badge ${colors.bg} ${colors.text}`}>
       {status.charAt(0).toUpperCase() + status.slice(1)}
@@ -108,17 +137,17 @@ function StatusBadge({ status }: { status: string }) {
 function CategoryBadge({ category }: { category: string }) {
   const colors = CATEGORY_COLORS[category] ?? { bg: 'bg-gray-100', text: 'text-gray-600' };
   return (
-    <span className={`rs-badge ${colors.bg} ${colors.text}`}>{category}</span>
+    <span className={`rs-badge ${colors.bg} ${colors.text}`}>{translateCategory(category)}</span>
   );
 }
 
-function ReceiptRow({ receipt }: { receipt: Receipt }) {
+function ReceiptRow({ receipt }: { receipt: any }) {
   return (
     <tr className="border-b border-border/30 hover:bg-muted/30 transition-colors">
       <td className="py-3 px-4">
         <div className="flex items-center gap-3">
-          <div className={`w-8 h-8 rounded-lg ${receipt.memberColor} flex items-center justify-center flex-shrink-0`}>
-            <span className="text-white text-xs font-bold">{receipt.memberInitials}</span>
+          <div className={`w-8 h-8 rounded-lg ${receipt.memberColor ?? 'bg-gray-400'} flex items-center justify-center flex-shrink-0`}>
+            <span className="text-white text-xs font-bold">{receipt.memberInitials ?? '?'}</span>
           </div>
           <div>
             <p className="text-sm font-semibold text-foreground">{receipt.memberName}</p>
@@ -137,17 +166,37 @@ function ReceiptRow({ receipt }: { receipt: Receipt }) {
 }
 
 export default function Home() {
-  const spendChange = getSpendChange(org.monthlySpend, org.lastMonthSpend);
-  const activeMembers = members.filter(m => m.status === 'active');
+  const { t } = useTranslation();
+  const orgQuery = trpc.org.info.useQuery();
+  const membersQuery = trpc.members.list.useQuery({});
+  const receiptsQuery = trpc.org.receipts.useQuery({});
+  const meQuery = trpc.auth.me.useQuery();
+
+  if (orgQuery.isLoading || membersQuery.isLoading || receiptsQuery.isLoading || meQuery.isLoading) {
+    return (
+      <DashboardLayout>
+        <div className="flex items-center justify-center h-64">
+          <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
+        </div>
+      </DashboardLayout>
+    );
+  }
+
+  const org = orgQuery.data;
+  const members = membersQuery.data ?? [];
+  const receipts = receiptsQuery.data ?? [];
+  const me = meQuery.data;
+
+  const spendChange = getSpendChange(org?.monthlySpend ?? 0, org?.lastMonthSpend ?? 0);
 
   return (
     <DashboardLayout>
       {/* Page header */}
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-foreground" style={{ fontFamily: 'var(--font-display)' }}>
-          Good morning, Higor
+          {t('adminHome.greeting', { name: me?.name?.split(' ')[0] ?? 'there' })}
         </h1>
-        <p className="text-muted-foreground text-sm mt-0.5">Here's what's happening with your organization today.</p>
+        <p className="text-muted-foreground text-sm mt-0.5">{t('adminHome.subtitle')}</p>
       </div>
 
       {/* Org banner */}
@@ -164,15 +213,15 @@ export default function Home() {
               <Building2 className="w-6 h-6 text-white" />
             </div>
             <div>
-              <h2 className="text-xl font-bold" style={{ fontFamily: 'var(--font-display)' }}>{org.name}</h2>
-              <p className="text-white/70 text-sm">{org.plan} Plan · {org.memberCount} Members</p>
+              <h2 className="text-xl font-bold" style={{ fontFamily: 'var(--font-display)' }}>{org?.name}</h2>
+              <p className="text-white/70 text-sm">{org?.planType} {t('common.plan')} · {org?.memberCount} {t('common.members')}</p>
             </div>
           </div>
           <div className="flex gap-3 flex-wrap">
             {[
-              { label: 'Receipts', value: org.totalReceipts },
-              { label: 'This Month', value: formatAmount(org.monthlySpend) },
-              { label: 'Pending', value: org.pendingReceipts },
+              { label: t('common.receipts'), value: org?.totalReceipts ?? 0 },
+              { label: t('common.thisMonth'), value: formatAmount(org?.monthlySpend ?? 0, org?.currency) },
+              { label: t('common.pending'), value: org?.pendingReceipts ?? 0 },
             ].map(stat => (
               <div key={stat.label} className="bg-white/15 backdrop-blur-sm rounded-xl px-4 py-2.5 text-center min-w-[80px]">
                 <p className="text-lg font-bold rs-amount" style={{ fontFamily: 'var(--font-display)' }}>{stat.value}</p>
@@ -186,29 +235,29 @@ export default function Home() {
       {/* KPI grid */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
         <KpiCard
-          label="Active Members" value={org.memberCount.toString()}
-          sub="+2 joined this month"
+          label={t('adminHome.activeMembers')} value={(org?.memberCount ?? 0).toString()}
+          sub={t('adminHome.joinedThisMonth', { count: 2 })}
           icon={IconActiveMembers}
           iconBg="bg-violet-100" iconColor="text-violet-700" accentBar="bg-violet-500"
           trend={{ value: '+2', positive: true }}
         />
         <KpiCard
-          label="Total Receipts" value={org.totalReceipts.toString()}
-          sub="+23 this week"
+          label={t('adminHome.totalReceipts')} value={(org?.totalReceipts ?? 0).toString()}
+          sub={t('adminHome.thisWeek', { count: 23 })}
           icon={IconTotalReceipts}
           iconBg="bg-orange-100" iconColor="text-orange-600" accentBar="bg-orange-500"
           trend={{ value: '+23', positive: true }}
         />
         <KpiCard
-          label="This Month" value={formatAmount(org.monthlySpend)}
-          sub={`vs last: ${formatAmount(org.lastMonthSpend)}`}
+          label={t('common.thisMonth')} value={formatAmount(org?.monthlySpend ?? 0, org?.currency)}
+          sub={`vs last: ${formatAmount(org?.lastMonthSpend ?? 0, org?.currency)}`}
           icon={IconMonthlySpend}
           iconBg="bg-emerald-100" iconColor="text-emerald-700" accentBar="bg-emerald-500"
           trend={{ value: spendChange.pct, positive: spendChange.positive }}
         />
         <KpiCard
-          label="Pending Approval" value={org.pendingReceipts.toString()}
-          sub="Awaiting review"
+          label={t('adminHome.pendingApproval')} value={(org?.pendingReceipts ?? 0).toString()}
+          sub={t('adminHome.awaitingReview')}
           icon={IconPendingApproval}
           iconBg="bg-amber-100" iconColor="text-amber-700" accentBar="bg-amber-500"
         />
@@ -220,24 +269,24 @@ export default function Home() {
         <div className="xl:col-span-2 rs-card overflow-hidden">
           <div className="flex items-center justify-between px-5 py-4 border-b border-border/40">
             <h3 className="font-semibold text-foreground" style={{ fontFamily: 'var(--font-display)' }}>
-              Recent Receipts
+              {t('adminHome.recentReceipts')}
             </h3>
-            <a href="/receipts" className="text-xs text-primary font-medium hover:underline">View all</a>
+            <a href="/receipts" className="text-xs text-primary font-medium hover:underline">{t('common.viewAll')}</a>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead>
                 <tr className="border-b border-border/40 bg-muted/30">
-                  <th className="py-2.5 px-4 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wide">Member</th>
-                  <th className="py-2.5 px-4 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wide">Merchant</th>
-                  <th className="py-2.5 px-4 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wide">Category</th>
-                  <th className="py-2.5 px-4 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wide">Amount</th>
-                  <th className="py-2.5 px-4 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wide">Date</th>
-                  <th className="py-2.5 px-4 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wide">Status</th>
+                  <th className="py-2.5 px-4 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wide">{t('adminHome.member')}</th>
+                  <th className="py-2.5 px-4 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wide">{t('adminHome.merchant')}</th>
+                  <th className="py-2.5 px-4 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wide">{t('adminHome.category')}</th>
+                  <th className="py-2.5 px-4 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wide">{t('adminHome.amount')}</th>
+                  <th className="py-2.5 px-4 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wide">{t('adminHome.date')}</th>
+                  <th className="py-2.5 px-4 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wide">{t('adminHome.status')}</th>
                 </tr>
               </thead>
               <tbody>
-                {receipts.map(r => <ReceiptRow key={r.id} receipt={r} />)}
+                {receipts.map((r: any) => <ReceiptRow key={r.id} receipt={r} />)}
               </tbody>
             </table>
           </div>
@@ -247,20 +296,20 @@ export default function Home() {
         <div className="rs-card overflow-hidden">
           <div className="flex items-center justify-between px-5 py-4 border-b border-border/40">
             <h3 className="font-semibold text-foreground" style={{ fontFamily: 'var(--font-display)' }}>
-              Team Members
+              {t('adminHome.teamMembers')}
             </h3>
-            <a href="/members" className="text-xs text-primary font-medium hover:underline">Manage</a>
+            <a href="/members" className="text-xs text-primary font-medium hover:underline">{t('common.manage')}</a>
           </div>
           <div className="divide-y divide-border/30">
-            {activeMembers.map(member => (
+            {members.map((member: any) => (
               <div key={member.id} className="flex items-center gap-3 px-5 py-3 hover:bg-muted/30 transition-colors">
-                <div className={`w-9 h-9 rounded-full ${member.color} flex items-center justify-center flex-shrink-0`}>
+                <div className={`w-9 h-9 rounded-full bg-violet-500 flex items-center justify-center flex-shrink-0`}>
                   <span className="text-white text-xs font-bold">{member.initials}</span>
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-semibold truncate">{member.name}</p>
-                  <span className={`rs-badge text-xs ${ROLE_COLORS[member.role].bg} ${ROLE_COLORS[member.role].text}`}>
-                    {member.role.charAt(0).toUpperCase() + member.role.slice(1)}
+                  <span className={`rs-badge text-xs ${ROLE_COLORS[member.role]?.bg ?? 'bg-gray-100'} ${ROLE_COLORS[member.role]?.text ?? 'text-gray-600'}`}>
+                    {member.role?.charAt(0).toUpperCase() + member.role?.slice(1)}
                   </span>
                 </div>
                 <span className="text-sm font-semibold rs-amount text-muted-foreground">{member.receiptCount}</span>

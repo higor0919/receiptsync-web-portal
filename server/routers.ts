@@ -294,6 +294,244 @@ const receiptsRouter = router({
       lastMonthSpend: Number(lastMonthRow?.total ?? 0),
     };
   }),
+
+  // ── Drag-and-drop upload ───────────────────────────────────────────────
+  // Hands the uploaded file off to Django's existing OCR pipeline via the
+  // service-token proxy at /api/portal/scan_proxy/.  user_email is sourced
+  // from ctx.user.email — verified via the portal's JWT — so a caller
+  // cannot specify another user's email.
+
+  upload: protectedProcedure
+    .input(
+      z.object({
+        // Base64 of the file bytes.  Browser dropzone reads File via FileReader
+        // and sends it as a data URL stripped of its prefix.
+        fileBase64: z.string().min(1).max(20_000_000),
+        mime: z.enum([
+          "image/jpeg",
+          "image/png",
+          "image/webp",
+          "image/heic",
+          "image/heif",
+        ]),
+        filename: z.string().min(1).max(255),
+      })
+    )
+    .mutation(async ({ ctx, input }) => {
+      if (!ENV.uploadEnabled) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "Upload is not enabled.",
+        });
+      }
+      if (!ENV.portalServiceToken) {
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: "Upload is not configured.",
+        });
+      }
+
+      const buffer = Buffer.from(input.fileBase64, "base64");
+      if (buffer.length > 10 * 1024 * 1024) {
+        throw new TRPCError({
+          code: "PAYLOAD_TOO_LARGE",
+          message: "File too large (max 10 MB).",
+        });
+      }
+      if (buffer.length === 0) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: "File is empty.",
+        });
+      }
+
+      const form = new FormData();
+      form.append("user_email", ctx.user.email);
+      form.append(
+        "scan_image",
+        new Blob([buffer], { type: input.mime }),
+        input.filename
+      );
+
+      const url = `${ENV.djangoBaseUrl}/api/portal/scan_proxy/`;
+      let res: Response;
+      try {
+        res = await fetch(url, {
+          method: "POST",
+          headers: { "X-Portal-Service-Token": ENV.portalServiceToken },
+          body: form,
+          signal: AbortSignal.timeout(60_000),
+        });
+      } catch {
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: "Upload request failed.",
+        });
+      }
+
+      if (!res.ok) {
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: `Upload failed (HTTP ${res.status}).`,
+        });
+      }
+
+      let data: { status?: number; msg?: string; scan_job_id?: number };
+      try {
+        data = (await res.json()) as typeof data;
+      } catch {
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: "Bad response from upload service.",
+        });
+      }
+
+      if (data.status !== 202 || typeof data.scan_job_id !== "number") {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: data.msg ?? "Upload rejected.",
+        });
+      }
+
+      return { scanJobId: data.scan_job_id };
+    }),
+
+  uploadStatus: protectedProcedure
+    .input(z.object({ scanJobId: z.number().int().positive() }))
+    .query(async ({ ctx, input }) => {
+      if (!ENV.portalServiceToken) {
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: "Upload is not configured.",
+        });
+      }
+
+      const url = new URL(`${ENV.djangoBaseUrl}/api/portal/scan_status/`);
+      url.searchParams.set("user_email", ctx.user.email);
+      url.searchParams.set("job_id", String(input.scanJobId));
+
+      let res: Response;
+      try {
+        res = await fetch(url, {
+          headers: { "X-Portal-Service-Token": ENV.portalServiceToken },
+          signal: AbortSignal.timeout(10_000),
+        });
+      } catch {
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: "Status check failed.",
+        });
+      }
+
+      if (!res.ok) {
+        // Includes the 404 the Django proxy returns when the job_id does not
+        // belong to ctx.user.email — surface as a not-found to the client.
+        throw new TRPCError({ code: "NOT_FOUND" });
+      }
+
+      const data = (await res.json()) as {
+        status?: number;
+        scan_status?: string;
+        msg?: string;
+        data?: unknown;
+        error?: string;
+      };
+
+      return {
+        status:
+          (data.scan_status as
+            | "pending"
+            | "processing"
+            | "completed"
+            | "failed"
+            | undefined) ?? "pending",
+        message: data.msg ?? "",
+        data: data.data ?? null,
+        error: data.error ?? null,
+      };
+    }),
+
+  // ── Save a scanned receipt as a real MerchantMaster row ────────────────
+  // Mirrors the Django save endpoint (views.py:1051-1080) but scoped to
+  // ctx.user.id (IDOR-safe).  Personal portal only — org-receipt branch
+  // intentionally omitted; org/team uploads go through admin Receipts.tsx
+  // and a different code path.
+  createFromScan: protectedProcedure
+    .input(
+      z.object({
+        merchantName: z.string().max(200),
+        category: z.string().max(200).default("Other"),
+        purchaseDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+        totalAmount: z.number().nonnegative(),
+        totalTax: z.number().nonnegative().default(0),
+        taxRate: z.number().nullable().optional(),
+        currency: z.string().max(200).default("USD"),
+        paymentMethod: z.string().max(200).default(""),
+        cardDetails: z.string().max(200).default(""),
+        registrationNumber: z.string().max(20).default(""),
+        imagePaths: z.array(z.string()).max(10).default([]),
+        items: z
+          .array(
+            z.object({
+              itemName: z.string().max(200),
+              quantity: z.number().int().nonnegative().default(1),
+              totalPrice: z.number().nonnegative().default(0),
+            })
+          )
+          .max(200)
+          .default([]),
+      })
+    )
+    .mutation(async ({ ctx, input }) => {
+      const db = getDb();
+      const now = new Date();
+
+      // Insert the merchant row.  Drizzle MySQL2 returns [ResultSetHeader, ...]
+      // where the header has insertId (BigInt in some versions, Number in others).
+      const insertResult = await db.insert(merchantMaster).values({
+        merchantName: input.merchantName,
+        category: input.category,
+        purchaseDate: input.purchaseDate,
+        totalAmount: input.totalAmount,
+        totalTax: input.totalTax,
+        taxRate: input.taxRate ?? null,
+        currency: input.currency,
+        paymentMethod: input.paymentMethod,
+        cardDetails: input.cardDetails,
+        registrationNumber: input.registrationNumber,
+        imagePaths: input.imagePaths,
+        fkUserId: ctx.user.id,
+        createdOn: now,
+        isOrgReceipt: false,
+        receiptStatus: "approved",
+      });
+
+      // Drizzle MySQL2 result shape: [{ insertId, affectedRows, ... }, ...]
+      // Cast defensively for either bigint or number.
+      const headerArr = insertResult as unknown as Array<{ insertId: number | bigint }>;
+      const rawId = headerArr[0]?.insertId ?? 0;
+      const merchantId = Number(rawId);
+      if (!merchantId) {
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: "Could not retrieve receipt ID after save.",
+        });
+      }
+
+      // Insert line items (if any).
+      if (input.items.length > 0) {
+        await db.insert(itemMaster).values(
+          input.items.map((item) => ({
+            itemName: item.itemName,
+            itemQuantity: item.quantity,
+            totalPrice: item.totalPrice,
+            fkMerchantId: merchantId,
+          }))
+        );
+      }
+
+      return { merchantId };
+    }),
 });
 
 // ── Budget router ────────────────────────────────────────────────────────────
@@ -1382,6 +1620,15 @@ const inviteRouter = router({
     }),
 });
 
+// ── Feature flags router ─────────────────────────────────────────────────────
+// Public so the unauthenticated landing page can also read flags if needed.
+
+const flagsRouter = router({
+  get: publicProcedure.query(() => ({
+    uploadEnabled: ENV.uploadEnabled,
+  })),
+});
+
 // ── Root router ──────────────────────────────────────────────────────────────
 
 export const appRouter = router({
@@ -1392,6 +1639,7 @@ export const appRouter = router({
   members: membersRouter,
   org: orgRouter,
   invite: inviteRouter,
+  flags: flagsRouter,
 });
 
 export type AppRouter = typeof appRouter;

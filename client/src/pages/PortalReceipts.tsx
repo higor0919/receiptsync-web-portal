@@ -4,6 +4,7 @@ import { Search, Download, Filter, X, Loader2 } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import ExportDialog from '@/components/ExportDialog';
+import ReceiptUploadDropzone from '@/components/ReceiptUploadDropzone';
 import { translateCategory } from '@/lib/categoryTranslation';
 
 import { formatAmount } from '@/lib/currencies';
@@ -95,6 +96,7 @@ export default function PortalReceipts() {
 
   const userQuery = trpc.auth.me.useQuery();
   const receiptsQuery = trpc.receipts.list.useQuery();
+  const flagsQuery = trpc.flags.get.useQuery();
 
   // Preload first image of visible receipts (limit to 15 to avoid excess bandwidth)
   // Must be before the loading guard to satisfy Rules of Hooks
@@ -165,6 +167,13 @@ export default function PortalReceipts() {
         </button>
         <ExportDialog open={exportOpen} onOpenChange={setExportOpen} receipts={exportData} orgName={userName} isPersonal userName={userName} userEmail={userEmail} />
       </div>
+
+      {/* Drag-and-drop upload — gated by server-side feature flag */}
+      {flagsQuery.data?.uploadEnabled ? (
+        <div className="mb-5">
+          <ReceiptUploadDropzone />
+        </div>
+      ) : null}
 
       {/* Filters */}
       <div className="rs-card p-4 mb-5 flex flex-wrap gap-3 items-center">
